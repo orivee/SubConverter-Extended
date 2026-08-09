@@ -35,6 +35,17 @@ static bool hasMrsExtension(const std::string &path_or_url)
            toLower(path.substr(dot)) == ".mrs";
 }
 
+static bool hasTxtExtension(const std::string &path_or_url)
+{
+    size_t path_end = path_or_url.find_first_of("?#");
+    std::string path = path_or_url.substr(0, path_end);
+    size_t slash = path.rfind('/');
+    size_t dot = path.rfind('.');
+    return dot != std::string::npos &&
+           (slash == std::string::npos || dot > slash) &&
+           toLower(path.substr(dot)) == ".txt";
+}
+
 namespace inja
 {
     void convert_dot_to_json_pointer(std::string_view dot, std::string& out)
@@ -628,6 +639,7 @@ int renderClashScript(YAML::Node &base_rule, std::vector<RulesetContent> &rulese
         std::string direct_url =
             !url.empty() && url[0] == '*' ? url.substr(1) : "";
         bool direct_mrs = !direct_url.empty() && hasMrsExtension(direct_url);
+        bool direct_txt = !direct_url.empty() && hasTxtExtension(direct_url);
         bool group_has_domain = has_domain[x], group_has_ipcidr = has_ipcidr[x];
         int interval = ruleset_interval[x];
 
@@ -644,9 +656,11 @@ int renderClashScript(YAML::Node &base_rule, std::vector<RulesetContent> &rulese
                 base_rule["rule-providers"][yaml_key]["url"] = remote_path_prefix + "/getruleset?type=3&url=" + urlSafeBase64Encode(url);
             base_rule["rule-providers"][yaml_key]["path"] =
                 "./providers/" + std::to_string(hash_(url)) +
-                (direct_mrs ? "_domain.mrs" : "_domain.yaml");
+                (direct_mrs ? "_domain.mrs" : direct_txt ? "_domain.txt" : "_domain.yaml");
             if(direct_mrs)
                 base_rule["rule-providers"][yaml_key]["format"] = "mrs";
+            else if(direct_txt)
+                base_rule["rule-providers"][yaml_key]["format"] = "text";
             if(interval)
                 base_rule["rule-providers"][yaml_key]["interval"] = interval;
         }
@@ -663,9 +677,11 @@ int renderClashScript(YAML::Node &base_rule, std::vector<RulesetContent> &rulese
                 base_rule["rule-providers"][yaml_key]["url"] = remote_path_prefix + "/getruleset?type=4&url=" + urlSafeBase64Encode(url);
             base_rule["rule-providers"][yaml_key]["path"] =
                 "./providers/" + std::to_string(hash_(url)) +
-                (direct_mrs ? "_ipcidr.mrs" : "_ipcidr.yaml");
+                (direct_mrs ? "_ipcidr.mrs" : direct_txt ? "_ipcidr.txt" : "_ipcidr.yaml");
             if(direct_mrs)
                 base_rule["rule-providers"][yaml_key]["format"] = "mrs";
+            else if(direct_txt)
+                base_rule["rule-providers"][yaml_key]["format"] = "text";
             if(interval)
                 base_rule["rule-providers"][yaml_key]["interval"] = interval;
         }
@@ -680,9 +696,11 @@ int renderClashScript(YAML::Node &base_rule, std::vector<RulesetContent> &rulese
                 base_rule["rule-providers"][yaml_key]["url"] = remote_path_prefix + "/getruleset?type=6&url=" + urlSafeBase64Encode(url);
             base_rule["rule-providers"][yaml_key]["path"] =
                 "./providers/" + std::to_string(hash_(url)) +
-                (direct_mrs ? ".mrs" : ".yaml");
+                (direct_mrs ? ".mrs" : direct_txt ? ".txt" : ".yaml");
             if(direct_mrs)
                 base_rule["rule-providers"][yaml_key]["format"] = "mrs";
+            else if(direct_txt)
+                base_rule["rule-providers"][yaml_key]["format"] = "text";
             if(interval)
                 base_rule["rule-providers"][yaml_key]["interval"] = interval;
         }
